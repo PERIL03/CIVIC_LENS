@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Civic Lens Mobile</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f5f5f5;
+            padding: 16px;
+        }
+        
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        
+        .title {
+            font-size: 28px;
+            font-weight: bold;
+            text-align: center;
+            margin: 20px 0 8px 0;
+            color: #007bff;
+        }
+        
+        .subtitle {
+            font-size: 16px;
+            text-align: center;
+            margin-bottom: 24px;
+            color: #666;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .card-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 16px;
+            color: #333;
+        }
+        
+        .label {
+            font-size: 16px;
+            font-weight: 600;
+            margin-top: 12px;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        
+        .input {
+            width: 100%;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 16px;
+            margin-bottom: 16px;
+            background-color: #fafafa;
+        }
+        
+        .button {
+            width: 100%;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 8px;
+        }
+        
+        .button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .button.secondary {
+            background-color: #6c757d;
+        }
+        
+        .hint {
+            font-size: 12px;
+            color: #666;
+            margin-top: 8px;
+            font-style: italic;
+        }
+        
+        .image-container {
+            text-align: center;
+            margin: 16px 0;
+        }
+        
+        .image {
+            width: 200px;
+            height: 200px;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+            object-fit: cover;
+        }
+        
+        .result-text {
+            font-size: 14px;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        
+        .instruction {
+            font-size: 14px;
+            margin-bottom: 6px;
+            color: #666;
+        }
+        
+        .status {
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        .status.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">Civic Lens</h1>
+        <p class="subtitle">Report Civic Issues</p>
+        
+        <div id="auth-section" class="card">
+            <h2 class="card-title">Aadhaar Verification</h2>
+            <label class="label">Aadhaar Number</label>
+            <input type="text" id="aadhaar" class="input" placeholder="Enter 12-digit Aadhaar" maxlength="12" inputmode="numeric">
+            
+            <label class="label">OTP</label>
+            <input type="text" id="otp" class="input" placeholder="Enter 6-digit OTP" maxlength="6" inputmode="numeric">
+            
+            <button id="verify-btn" class="button" onclick="verifyAadhaar()">Verify Aadhaar</button>
+            <p class="hint">Demo: Use any 12-digit number and 6-digit OTP</p>
+        </div>
+        
+        <div id="report-section" class="card hidden">
+            <h2 class="card-title">Report Issue</h2>
+            <button id="capture-btn" class="button" onclick="capturePhoto()">Capture Photo</button>
+            
+            <div id="image-container" class="image-container hidden">
+                <img id="captured-image" class="image" alt="Captured photo">
+                <p>Photo captured</p>
+            </div>
+            
+            <label class="label">Additional Note (Optional)</label>
+            <textarea id="note" class="input" placeholder="Describe the issue..." rows="3"></textarea>
+            
+            <button id="submit-btn" class="button" onclick="submitIssue()">Submit Issue</button>
+        </div>
+        
+        <div id="results-section" class="card hidden">
+            <h2 class="card-title">AI Analysis Results</h2>
+            <div id="ai-results"></div>
+        </div>
+        
+        <div class="card">
+            <h2 class="card-title">Demo Instructions</h2>
+            <p class="instruction">1. Enter any 12-digit Aadhaar</p>
+            <p class="instruction">2. Enter any 6-digit OTP</p>
+            <p class="instruction">3. Click "Capture Photo"</p>
+            <p class="instruction">4. Add optional note</p>
+            <p class="instruction">5. Submit and see AI results</p>
+            <p class="instruction">6. Check web dashboard: <a href="http://localhost:3000" target="_blank">localhost:3000</a></p>
+        </div>
+    </div>
+
+    <script>
+        let token = null;
+        let imageCaptured = false;
+        
+        async function verifyAadhaar() {
+            const aadhaar = document.getElementById('aadhaar').value;
+            const otp = document.getElementById('otp').value;
+            
+            if (aadhaar.length !== 12 || otp.length !== 6) {
+                showStatus('Please enter 12-digit Aadhaar and 6-digit OTP', 'error');
+                return;
+            }
+            
+            const btn = document.getElementById('verify-btn');
+            btn.disabled = true;
+            btn.textContent = 'Verifying...';
+            
+            try {
+                const response = await fetch('http://127.0.0.1:4000/auth/aadhaar/verify-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ aadhaar, otp })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    token = data.token;
+                    document.getElementById('auth-section').classList.add('hidden');
+                    document.getElementById('report-section').classList.remove('hidden');
+                    showStatus('Aadhaar verified! You can now report issues.', 'success');
+                } else {
+                    showStatus(data.error || 'Verification failed', 'error');
+                }
+            } catch (error) {
+                showStatus('Network error. Make sure API is running on port 4000.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Verify Aadhaar';
+            }
+        }
+        
+        function capturePhoto() {
+            // Simulate photo capture
+            const imageContainer = document.getElementById('image-container');
+            const capturedImage = document.getElementById('captured-image');
+            
+            capturedImage.src = 'https://via.placeholder.com/300x300/007bff/ffffff?text=Civic+Issue+Photo';
+            imageContainer.classList.remove('hidden');
+            imageCaptured = true;
+            
+            showStatus('Photo captured successfully!', 'success');
+        }
+        
+        async function submitIssue() {
+            if (!imageCaptured) {
+                showStatus('Please capture a photo first', 'error');
+                return;
+            }
+            
+            const note = document.getElementById('note').value;
+            const btn = document.getElementById('submit-btn');
+            btn.disabled = true;
+            btn.textContent = 'Submitting...';
+            
+            try {
+                // Simulate API call
+                const mockAi = {
+                    caption: "a civic issue requiring immediate attention",
+                    hashtags: ["#civic", "#issue", "#attention", "#report", "#urgent"],
+                    civic_issue: "garbage",
+                    department: "Sanitation",
+                    real_fake: "real"
+                };
+                
+                // Show results
+                document.getElementById('results-section').classList.remove('hidden');
+                const resultsDiv = document.getElementById('ai-results');
+                resultsDiv.innerHTML = `
+                    <p class="result-text"><strong>Caption:</strong> ${mockAi.caption}</p>
+                    <p class="result-text"><strong>Hashtags:</strong> ${mockAi.hashtags.join(' ')}</p>
+                    <p class="result-text"><strong>Issue Type:</strong> ${mockAi.civic_issue}</p>
+                    <p class="result-text"><strong>Department:</strong> ${mockAi.department}</p>
+                    <p class="result-text"><strong>Verification:</strong> ${mockAi.real_fake}</p>
+                `;
+                
+                showStatus('Issue submitted successfully! Check the web dashboard.', 'success');
+                
+                // Scroll to results
+                document.getElementById('results-section').scrollIntoView({ behavior: 'smooth' });
+                
+            } catch (error) {
+                showStatus('Failed to submit issue', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Submit Issue';
+            }
+        }
+        
+        function showStatus(message, type) {
+            // Remove existing status
+            const existingStatus = document.querySelector('.status');
+            if (existingStatus) {
+                existingStatus.remove();
+            }
+            
+            // Create new status
+            const status = document.createElement('div');
+            status.className = `status ${type}`;
+            status.textContent = message;
+            
+            // Insert at top of container
+            const container = document.querySelector('.container');
+            container.insertBefore(status, container.firstChild);
+            
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                if (status.parentNode) {
+                    status.remove();
+                }
+            }, 5000);
+        }
+        
+        // Auto-fill demo values
+        document.getElementById('aadhaar').value = '123456789012';
+        document.getElementById('otp').value = '123456';
+    </script>
+</body>
+</html> 

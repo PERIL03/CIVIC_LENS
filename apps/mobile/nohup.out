@@ -1,0 +1,6 @@
+Starting project at /Users/rishuraj/Desktop/Civic-Lens/apps/mobile
+Unable to run simctl:
+Error: xcrun simctl help exited with non-zero code: 72
+Starting Metro Bundler
+Error: EMFILE: too many open files, watch
+    at FSEvent.FSWatcher._handle.onchange (node:internal/fs/watchers:207:21)
